@@ -1,0 +1,2 @@
+# Instructor Virtual ECO v0.13.2 — 30 noviembre 2026
+Marianne FULL, máximo 300 segundos por sesión de avatar, sin código de acceso, sin cupo ni ventana de pruebas. El video no tiene ese límite. Conserva SDK, micrófono, transcripción y conocimiento. Requiere Code.gs v0.13.2 en el despliegue actual. El repositorio es público: el enlace no constituye autenticación. Mantener Allow Overage desactivado. Pruebas de sintaxis ejecutadas, integración real pendiente. Reversión: commit previo de main b335b02bc2a2389805bf31d59b4ab14f2b0e5dad y código de servidor respaldado.
