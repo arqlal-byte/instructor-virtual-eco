@@ -65,6 +65,10 @@ header{align-items:center;min-height:56px;gap:12px}
 header .brand-logo,header>img{display:block;width:330px;max-width:100%;height:auto;object-fit:contain;flex-shrink:0}
 header h1,.brand-heading h1{font-size:36px;font-weight:800;line-height:1.12;margin:0;white-space:normal;overflow-wrap:normal}
 @media(max-width:720px){header{min-height:0;gap:6px}.brand-heading{flex-direction:column;align-items:flex-start;gap:4px}header .brand-logo,header>img{width:270px;max-width:100%}header h1,.brand-heading h1{font-size:clamp(21px,5.8vw,28px);white-space:normal}.header-tools{max-width:38%;flex-shrink:0}.header-tools .tag{font-size:9px;line-height:1.2;min-width:0;overflow-wrap:anywhere}}
+/* V0.13.4: fundido de salida del instructor y entrada del video. */
+#mediaFrame::after{content:"";position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity 370ms ease-in-out}
+#mediaFrame.lesson-fade-out::after{opacity:1;transition-duration:280ms}
+@media(prefers-reduced-motion:reduce){#mediaFrame::after{transition:none}}
 </style></head><body><main><header><div class="brand-heading"><img class="brand-logo" src="Instructor_Virtual_ECO_logo_transparente.webp" width="220" height="34" alt="Embotelladora de Colima · Coca-Cola · Cervecería de la Costa"><h1>Universidad ECO</h1></div><div class="header-tools"><div class="tag">Instructor virtual</div><button id="settings" class="secondary" type="button" aria-label="Diagnóstico y configuración" title="Diagnóstico y configuración" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 2-.7 2.4-2 .9-2.3-1L2.3 9l1.7 1.8v2.4L2.3 15 5 19.7l2.3-1 2 .9.7 2.4h4l.7-2.4 2-.9 2.3 1 2.7-4.7-1.7-1.8v-2.4L21.7 9 19 4.3l-2.3 1-2-.9L14 2z"/></svg></button></div></header>
 <section class="panel"><div class="workspace">
 <div class="media-side"><div class="countdown" id="countdown" data-level="idle" hidden><div class="clockrow"><span class="tag">Tiempo disponible del instructor</span><span class="clockvalue" id="clockValue" role="timer" aria-live="off">--:--</span></div><progress id="clockBar" class="clockbar" max="300" value="0" aria-label="Segundos restantes de la sesión del instructor"></progress></div>
@@ -108,7 +112,31 @@ function lessonAnswerInFlight(){return lessonMode&&!lessonView&&!lessonEnded&&(!
 function canReturnLesson(){return lessonMode&&!lessonView&&!lessonEnded&&!rec&&!busy&&!aiBusy&&!closing&&!speakingJob&&!pendingSpeech.length&&!$('question').value.trim();}
 function resumeAfterAnswer(){if(lessonReturnPending&&lessonReturnTimer===null&&canReturnLesson())returnToLesson();}
 function scheduleLessonReturn(){if(!lessonMode||lessonView||lessonEnded)return;cancelLessonReturn();lessonReturnPending=true;lessonReturnTimer=setTimeout(()=>{lessonReturnTimer=null;resumeAfterAnswer();},1000);update();}
-function returnToLesson(){if(!lessonMode||lessonView||rec||busy||aiBusy||closing||speakingJob)return;cancelLessonReturn();clearSpeech();lessonView=true;video.muted=true;video.pause();const active=session;if(active)void closeVideo(active,'Consulta finalizada.');showLessonView();if(lessonReady&&!lessonEnded&&lessonHasPlayed){if(Math.abs(lessonTime()-lessonPausedAt)>1.5)lessonPlayer.seekTo(lessonPausedAt,true);lessonPlayer.playVideo();}if(lessonEnded)status('Clase de Inducción finalizada.');else if(!active)status('Clase de Inducción.');micStatus('Mantén presionado el micrófono para preguntar.');showLessonProgress();}
+async function returnToLesson(){
+  if(!lessonMode||lessonView||rec||busy||aiBusy||closing||speakingJob)return;
+  cancelLessonReturn();clearSpeech();
+  const frame=$('mediaFrame'),reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fade=!!session&&attached&&ready&&lessonReady&&!lessonEnded&&!reduce&&!document.hidden;
+  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  if(fade){busy=true;update();frame.classList.add('lesson-fade-out');}
+  try{
+    if(fade)await delay(280);
+    lessonView=true;video.muted=true;video.pause();const active=session;
+    if(active)void closeVideo(active,'Consulta finalizada.');
+    showLessonView();
+    if(lessonReady&&!lessonEnded&&lessonHasPlayed&&micPageActive){
+      if(Math.abs(lessonTime()-lessonPausedAt)>1.5)lessonPlayer.seekTo(lessonPausedAt,true);
+      lessonPlayer.playVideo();
+    }
+    if(lessonEnded)status('Clase de Inducción finalizada.');else if(!active)status('Clase de Inducción.');
+    micStatus('Mantén presionado el micrófono para preguntar.');showLessonProgress();
+    if(fade){
+      frame.classList.remove('lesson-fade-out');
+      await delay(370);
+    }
+  }catch(e){status('Pulsa el video para continuar.',true);}
+  finally{if(fade){frame.classList.remove('lesson-fade-out');busy=false;update();}}
+}
 function finishMenuAvailable(){return lessonMode&&lessonView&&lessonEnded&&!lessonDialoguePrompt&&!lessonError;}
 function finishMenuBusy(){return busy||aiBusy||!!rec||closing||!!speakingJob||!!session||!!lessonConnection;}
 $('lessonTalk').onclick=()=>{if(!finishMenuAvailable()||finishMenuBusy())return;prepareAudioFromGesture();lessonDialoguePrompt=true;status('Mantén presionado el micrófono para preguntar.');update();showLessonProgress();};
